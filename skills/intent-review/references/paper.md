@@ -78,22 +78,22 @@ The paper's closing question: "did the agent do what you intended, and where sho
 
 | Paper | Skill |
 |---|---|
-| Intent from conversation, plans, and metadata, never from code | `review.md` Step 1: Goal List built before reading the diff |
-| Blind backtranslation | `review.md` Pass 2A (`Blind Backtranslator`): a fresh subagent (or role-reset pass) sees only the diff |
+| Intent from conversation, plans and metadata, never from code | `review.md` Step 1: Goal List built before reading any diff hunks |
+| Blind backtranslation | `review.md` Step 2A: a fresh-context subagent that sees only the diff |
 | Met / partial / unmet, DNF and UC, harmful UCs only | `review.md` Step 3 |
-| Five drift buckets | `review.md` Step 3, as informational labels only; no numeric score, and the decision uses goals, harmful UCs, verified checks, and findings because the middle buckets are unreliable |
-| Generator + five-criterion critic | Portable Specialist Hunters (`review.md` Passes 2B–2C and conditional `references/security.md` Pass 2D) generate narrative-free candidates; `review.md` Pass 5A (`Cold-Start Adversarial Disprover`) applies adversarial falsification plus the five Spotlight criteria, and the opt-in Pass 5B (`Cross-Model Critic`, `--ask-model`) audits surviving Critical/High findings |
-| Cheap, focused critic | Passes scaled to the Provisional and confirmed Risk Tier; `high` effort only for High risk |
-| Prioritize correctness, security, performance over nits | `SKILL.md` Core Operating Rule 7 |
+| Five drift buckets | `review.md` Step 3, as informational labels only; the decision uses goals, harmful UCs, verified findings and tests, because the middle buckets are unreliable |
+| Non-agentic two-stage reviewer: generator + five-criterion critic | `review.md` Step 2B (main agent generates footprint and candidates in one pass) and Step 5 (one fresh-context Verifier applies the five Spotlight criteria) |
+| Cheap, focused critic (5x fewer tokens, 6x faster than the baseline) | Only two subagents, both for isolation: the backtranslator (must not see intent) and the verifier (judges candidates cold) |
+| Prioritize correctness, security, performance over nits | `SKILL.md` Core Rule 5 |
 | Change Structure paragraph and goal checklist | "In plain words" and "Did it do what you asked?" output sections |
 | Streamlined path for low-drift, no-finding diffs | "No blocking issues" decision, worded as not a sign-off given the higher revert rate |
 
 Additions not from the paper:
 
-- the systems-minded Reader Profile and non-empty System Footprint scan (`SKILL.md`, `review.md` Step 6), shifting prose from low-level code narration to operational and boundary shifts while keeping on-demand drill-down (grounded in Anthropic's study on AI assistance and coding skills, arXiv:2601.20245);
-- portable Hunt-Then-Kill specialist hunting, narrative-free Cold-Start Adversarial Disprover falsification with executable-evidence-only refutation, and opt-in Cross-Model Critique, grounded in Qiu & Gill (*Adversarial Review: Structured Disagreement for Grounded Agentic Code Review*, [arXiv:2608.18167](https://arxiv.org/abs/2608.18167), 2026) and Agarwal (*Refute-or-Promote: Adversarial Stage-Gated Multi-Agent Review for High-Precision LLM-Assisted Defect Discovery*, [arXiv:2604.19049](https://arxiv.org/abs/2604.19049), 2026);
-- conditional 3-phase security tracing (repository pattern discovery, comparative deviation analysis, and untrusted source-to-sink tracing) paired with explicit Hard Exclusions (`references/security.md`);
-- worktree-gated, user-approved pre-verdict execution of existing `<base>` test, lint, and type-check commands (`review.md` Step 4);
-- test and gate integrity checks, which address reward hacking and test tampering by coding agents;
-- prior-commit guarantees via `git log -L` / `git blame`;
+- the systems-minded Reader Profile and the System Footprint sweep (`SKILL.md`, `review.md` Step 2B), shifting prose from code narration to operational and boundary shifts with drill-down on demand (grounded in Anthropic's study on AI assistance and coding skills, arXiv:2601.20245);
+- refutation by executable evidence only, following Qiu & Gill (*Adversarial Review: Structured Disagreement for Grounded Agentic Code Review*, [arXiv:2608.18167](https://arxiv.org/abs/2608.18167), 2026) and Agarwal (*Refute-or-Promote*, [arXiv:2604.19049](https://arxiv.org/abs/2604.19049), 2026);
+- a short security checklist (protections skipped, untrusted input to sinks, CI and manifest risks) with explicit noise exclusions (`review.md` Step 2B);
+- optional test runs with `--with-tests` (`review.md` Step 4);
+- test and guard integrity checks against reward hacking and test tampering by coding agents;
+- prior-commit invariants via `git log -L` on the riskiest blocks;
 - the pre-code plan review and `.intent-review/` contract (`references/plan.md`).

@@ -25,7 +25,7 @@ Each skill is a directory whose name matches the `name` field in its `SKILL.md` 
 
 `/token-saver` starts token saver. Arguments: `on` or `start` start it, `off` or `stop` stop it, `status` reports the mode. Plain `token-saver on`, `token-saver start`, `token-saver off`, `token-saver stop`, "stop token saver", and "turn off token saver" also work. A bare "token saver" does not start it.
 
-`/intent-review` runs portable intent, system-footprint, defect, and security critique (`plan`, `review`, `explain`) across any Agent Skills-compatible host, combining [Maddila et al., 2026](https://arxiv.org/abs/2607.29516v2) (Intent, Drift, Spotlight) with specialist hunters and cold-start falsification. Supports `high`, `--plan <path>`, `--explain`, `--save`, and `--ask-model`.
+`/intent-review` runs intent, system-footprint, defect, and security critique (`plan`, `review`, `explain`), based on [Maddila et al., 2026](https://arxiv.org/abs/2607.29516v2) (Intent, Drift, Spotlight): a blind backtranslator and a cold verifier run as fresh-context subagents, everything else in one pass. Name a plan or spec in plain words in the request; flags: `--save` (plan mode) and `--with-tests` (review mode).
 
 `skills/compound-engineering-md/` bundles portable, script-free Markdown ports of the Compound Engineering skills (`ce-brainstorm`, `ce-plan`, `ce-work`, `ce-code-review`, `ce-compound`, etc.). See [its README](skills/compound-engineering-md/README.md) for the full list and workflow.
 
