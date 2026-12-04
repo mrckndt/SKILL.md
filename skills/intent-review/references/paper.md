@@ -6,7 +6,7 @@ This file summarizes the research behind the `intent-review` skill for human rea
 
 - **Title:** From Code Review to Code Critique: Intent, Drift, and Spotlight for AI-Generated Diffs at Scale
 - **Authors:** Chandra Maddila, Mashrur Rashik, Euna Mehnaz Khan, Smriti Jha, James Saindon, Nachiappan Nagappan, Peter C. Rigby (Meta; Concordia University)
-- **Version:** arXiv:2607.29516v2 [cs.SE], revised 14 Aug 2026 (v1: 31 Jul 2026). Preprint, no venue.
+- **Version:** arXiv:2607.29516v2 [cs.SE], 14 Aug 2026. Preprint, no venue.
 - **Abstract:** https://arxiv.org/abs/2607.29516v2
 - **PDF:** https://arxiv.org/pdf/2607.29516v2
 - **DOI:** 10.48550/arXiv.2607.29516
@@ -36,7 +36,7 @@ The paper's closing question: "did the agent do what you intended, and where sho
 
 ## Components (system name: ARCTIC)
 
-- **Intent:** The purpose of the change, the *why* rather than the *what*. It is inferred from the developer–agent conversation (tool calls excluded), change metadata, agent plans, and linked documents. The code is **excluded** to avoid circular reasoning. The output is a numbered list of user goals. The authors say a single-prompt (zero-shot) extractor "may be sufficient for many use cases"; a multi-turn agentic extractor is slightly more precise and costs about 6x the tokens.
+- **Intent:** The purpose of the change, the *why* rather than the *what*. It is inferred from the developer–agent conversation (tool calls excluded), change metadata, agent plans, and linked documents. The code is **excluded** to avoid circular reasoning. The output is a numbered list of user goals. The authors say a single-prompt (zero-shot) extractor "may be sufficient for many use cases"; a multi-turn agentic extractor is slightly more precise and costs 6.4x the tokens (2.3x latency).
 - **Backtranslation:** An agent turns the diff into a numbered list of tasks. It deliberately does **not** see the summary, test plan, or conversation, because those feed intent and "would bias the drift computation".
 - **Drift:** Each intent item is marked fully met, partially met, or unmet. There are two kinds of drift:
   - **DNF** (Did Not Follow instructions)
@@ -49,14 +49,14 @@ The paper's closing question: "did the agent do what you intended, and where sho
   - Significant Drift (51–75): only some intents satisfied, and/or substantial bad UCs that add risk.
   - Major Drift (76–100): no intents satisfied, near-complete deviation, and/or severe bad UCs such as deleting functionality or breaking changes.
 - **Spotlight:** A non-agentic, two-stage LLM reviewer. It sees the diff, its title and summary, the modified files' contents, and framework rules, but not the agent trajectory. A generation pass proposes candidate regions. A critic pass keeps only those that pass five checks: claim-correctness, intent, framework rules, actionability, and a senior-engineer acceptance bar. The top regions are shown by severity, each with a category and a rationale. It favors correctness, security, and performance over style and best-practice nits.
-- **UI:** A plain-prose "Change Structure" paragraph names unrequested additions. It is followed by a goal checklist (✓/✗), the drift bucket, spotlight cards, and key milestones from the agent trajectory.
+- **UI:** Three top panels show Intent Summary (numbered user goals), Intent Drift (0–100 score, drift bucket, and a ✓/✗ goal and unrequested-change checklist), and Code Spotlight (a plain-prose "Change Structure" paragraph naming unrequested additions, followed by severity-ranked spotlight cards), with Key Milestones from the agent trajectory and Changed Files below.
 
 ## Key Results
 
 - **AI vs. human reviews** (2,000 each): AI reviewers under-cover security (−89.5%), correctness (−42.6%), and performance (−59.1%). They over-produce best-practice (+327.8%) and design (+350%) comments.
 - **Intent extraction:** F1 of 0.86 (agentic) and 0.84 (zero-shot) on 121 diffs. 90.2% of intent summaries were approved in production (n=112).
 - **Drift scoring:** QWK of 0.907 against human raters overall. Perfect and Major buckets are reliable (F1 0.89 and 0.81). **Moderate and Significant are weak** (F1 0.34 and 0.41).
-- **Effect on authors:** drift fell by 11.8 points between diff versions. Authors who saw the score cut it by a further 5.8 points (small effect, quasi-experimental).
+- **Effect on authors:** among consecutive version pairs with initial drift > 25 and stable intent (similarity > 0.8, n=193 of 247), drift fell by 11.82 points between versions. Authors who saw the score (n=94 vs. 99) cut it by a further 5.76 points (p = 0.026, small effect, quasi-experimental).
 - **Spotlight vs. baseline AI reviewer:** On problematic diffs, it is 2.4x better at deciding whether a diff needs a comment and 3.3x better at localizing defects. Across all diffs, the comment-decision gain is about 1.3x (QE 0.594 vs. 0.454). It uses 5x fewer tokens and is 6x faster. Absolute precision and recall stay modest (about 0.1 on problematic diffs).
 - **Self-review path:** low-drift diffs with no spotlight findings can land after author attestation. Reverts were 0.33% vs. a 0.17% baseline, which the authors call acceptable for early access.
 
@@ -78,14 +78,15 @@ The paper's closing question: "did the agent do what you intended, and where sho
 
 | Paper | Skill |
 |---|---|
-| Intent from conversation, plans and metadata, never from code | `review.md` Step 1: Goal List built before reading any diff hunks |
-| Blind backtranslation | `review.md` Step 2A: a fresh-context subagent that sees only the diff |
-| Met / partial / unmet, DNF and UC, harmful UCs only | `review.md` Step 3 |
+| Intent from conversation, plans and metadata, never from code | `review.md` Step 1: Goal List built before reading any diff hunks (in a fresh CLI session without stored agent conversations, grounded primarily in user-named plans, `.intent-review/` contracts, prompts, commits and PR metadata) |
+| Blind backtranslation | `review.md` Step 2A: a fresh-context subagent that sees only the diff (excluding plan and contract paths) |
+| Met / partial / unmet, DNF and UC, harmful UCs only | `review.md` Step 3 (scored by the main agent, cross-checking `Partial`/`Not met` against the diff so a backtranslator omission does not trigger a false `Fix first`) |
 | Five drift buckets | `review.md` Step 3, as informational labels only; the decision uses goals, harmful UCs, verified findings and tests, because the middle buckets are unreliable |
-| Non-agentic two-stage reviewer: generator + five-criterion critic | `review.md` Step 2B (main agent generates footprint and candidates in one pass) and Step 5 (one fresh-context Verifier applies the five Spotlight criteria) |
-| Cheap, focused critic (5x fewer tokens, 6x faster than the baseline) | Only two subagents, both for isolation: the backtranslator (must not see intent) and the verifier (judges candidates cold) |
+| Non-agentic two-stage reviewer: generator + five-criterion critic | `review.md` Step 2B (main agent generates footprint and candidates in one pass) and Step 5 (one fresh-context Verifier applies the five Spotlight criteria). Adapted as an agentic local workflow (reading callers, siblings and git history for stronger grounding), so ARCTIC's 5x-token / 6x-latency figures do not transfer directly |
+| Focused, low-overhead isolation | Only two subagents, both for isolation: the blind backtranslator (must not see intent) and the cold verifier (judges candidates without generator reasoning) |
 | Prioritize correctness, security, performance over nits | `SKILL.md` Core Rule 5 |
 | Change Structure paragraph and goal checklist | "In plain words" and "Did it do what you asked?" output sections |
+| Key Milestones from agent trajectory | Omitted (CLI reviews lack structured trajectory logs; `explain` mode provides a runtime walkthrough instead) |
 | Streamlined path for low-drift, no-finding diffs | "No blocking issues" decision, worded as not a sign-off given the higher revert rate |
 
 Additions not from the paper:
